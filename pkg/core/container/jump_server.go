@@ -92,9 +92,7 @@ func CreateJumpServerAccount(username string, sshPublicKey string, verbose bool)
 	// Sudoers entry for incus access. Required when the user's login shell is
 	// containarium-shell (proxies into the container via `sudo incus exec`).
 	// Harmless when the shell is nologin (no login = no sudo).
-	sudoersEntry := fmt.Sprintf("%s ALL=(root) NOPASSWD: /usr/bin/incus\n", username)
-	sudoersPath := fmt.Sprintf("/etc/sudoers.d/containarium-%s", username)
-	if err := os.WriteFile(sudoersPath, []byte(sudoersEntry), 0440); err != nil { // #nosec G306 -- sudoers requires 0440
+	if err := installTenantSudoers(username, true); err != nil {
 		_ = exec.Command("userdel", "-r", username).Run()
 		return fmt.Errorf("failed to write sudoers: %w", err)
 	}
@@ -248,9 +246,7 @@ func ensureJumpAccountState(username string) error {
 	}
 
 	// Sudoers entry for incus access (containarium-shell needs it)
-	sudoersEntry := fmt.Sprintf("%s ALL=(root) NOPASSWD: /usr/bin/incus\n", username)
-	sudoersPath := fmt.Sprintf("/etc/sudoers.d/containarium-%s", username)
-	if err := os.WriteFile(sudoersPath, []byte(sudoersEntry), 0440); err != nil { // #nosec G306 -- sudoers requires 0440
+	if err := installTenantSudoers(username, false); err != nil {
 		return fmt.Errorf("failed to write sudoers: %w", err)
 	}
 
